@@ -3,11 +3,11 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { fmtDateOnly } from "@/lib/utils";
 import { CheckCircle2, PlayCircle, AlertTriangle, Briefcase } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const fmtDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+const fmtDate = (iso) => fmtDateOnly(iso, "short");
 
 const STATUS_BADGE = {
   Assigned: "bg-amber-50 text-amber-900 border-amber-200",

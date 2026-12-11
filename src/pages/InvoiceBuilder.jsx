@@ -4,6 +4,7 @@ import { api, errMessage, API } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import useLetterheadBlob from "@/hooks/useLetterheadBlob";
 import AppShell from "@/components/AppShell";
+import { fmtDateOnly } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -213,6 +214,24 @@ export default function InvoiceBuilder() {
         const q = parseFloat(cur.quantity) || 0;
         const r = parseFloat(cur.rate) || 0;
         cur.amount = +(q * r).toFixed(2);
+        // DHP-3 (2026-12-12 staging walk): previously a non-numeric keystroke
+        // silently cleared the field (parseFloat → NaN → dropped). Keep the raw
+        // string in state, flag it, and let the inline warning + save guard
+        // surface it — no silent clears.
+        cur.quantityInvalid =
+          patch.quantity !== undefined && cur.quantity !== "" && cur.quantity !== null
+            ? isNaN(parseFloat(cur.quantity))
+            : false;
+        cur.rateInvalid =
+          patch.rate !== undefined && cur.rate !== "" && cur.rate !== null
+            ? isNaN(parseFloat(cur.rate))
+            : false;
+      }
+      if (meta?.input === "flat") {
+        cur.amountInvalid =
+          patch.amount !== undefined && cur.amount !== "" && cur.amount !== null
+            ? isNaN(parseFloat(cur.amount))
+            : false;
       }
       next[idx] = cur;
       return { ...p, line_items: next };
@@ -226,6 +245,17 @@ export default function InvoiceBuilder() {
     setGlobalErr("");
     if (!invoice.client_id) return setGlobalErr("Please choose a client first.");
     if (invoice.line_items.length === 0) return setGlobalErr("Please add at least one line item before saving.");
+    const badLine = invoice.line_items.findIndex(
+      (li) => li.quantityInvalid || li.rateInvalid || li.amountInvalid
+    );
+    if (badLine !== -1) {
+      const li = invoice.line_items[badLine];
+      const label = li.label || "line item";
+      const detail = li.quantityInvalid ? "quantity" : li.rateInvalid ? "rate" : "amount";
+      return setGlobalErr(
+        `Fix the ${detail} on "${label}" — numbers only (bad input was kept so you can correct it).`
+      );
+    }
     setSaving(true);
     try {
       const payload = {
@@ -549,41 +579,58 @@ export default function InvoiceBuilder() {
                             data-testid={`inv-line-${idx}-detail`}
                           />
                           {meta?.input === "pages" ? (
-                            <div className="grid grid-cols-3 gap-2 mt-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
                               <div>
                                 <Label className="text-xs">Quantity</Label>
                                 <Input
-                                  type="number"
-                                  step="any"
+                                  type="text"
+                                  inputMode="decimal"
                                   value={li.quantity ?? ""}
-                                  onChange={(e) => updateLine(idx, { quantity: e.target.value === "" ? "" : parseFloat(e.target.value) })}
-                                  className="h-9"
+                                  onChange={(e) => updateLine(idx, { quantity: e.target.value.trim() })}
+                                  className={li.quantityInvalid ? "h-9 border-red-500" : "h-9"}
                                   data-testid={`inv-line-${idx}-qty`}
                                 />
+                                {li.quantityInvalid && (
+                                  <p className="mt-1 text-[11px] text-red-600">
+                                    Use numbers only — e.g. 215 or 215.5
+                                  </p>
+                                )}
                               </div>
                               <div>
                                 <Label className="text-xs">Rate</Label>
                                 <Input
-                                  type="number"
-                                  step="any"
+                                  type="text"
+                                  inputMode="decimal"
                                   value={li.rate ?? ""}
-                                  onChange={(e) => updateLine(idx, { rate: e.target.value === "" ? "" : parseFloat(e.target.value) })}
-                                  className="h-9"
+                                  onChange={(e) => updateLine(idx, { rate: e.target.value.trim() })}
+                                  className={li.rateInvalid ? "h-9 border-red-500" : "h-9"}
                                   data-testid={`inv-line-${idx}-rate`}
                                 />
+                                {li.rateInvalid && (
+                                  <p className="mt-1 text-[11px] text-red-600">
+                                    Use numbers only — e.g. 4.75
+                                  </p>
+                                )}
                               </div>
                               <div>
                                 <Label className="text-xs">Amount</Label>
                                 <Input
-                                  readOnly
-                                  value={(li.amount || 0).toFixed(2)}
-                                  className="h-9 bg-stone-50 font-mono"
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={li.amount ?? ""}
+                                  onChange={(e) => updateLine(idx, { amount: e.target.value.trim() })}
+                                  className={li.amountInvalid ? "h-9 border-red-500 focus:border-red-500 focus:ring-red-500" : "h-9 bg-stone-50 font-mono"}
                                   data-testid={`inv-line-${idx}-amount-calc`}
                                 />
+                                {li.amountInvalid && (
+                                  <p className="mt-1 text-[11px] text-red-600">
+                                    Use numbers only — e.g. 150.00
+                                  </p>
+                                )}
                               </div>
                             </div>
                           ) : (
-                            <div className="grid grid-cols-3 gap-2 mt-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
                               <div className="col-span-2"></div>
                               <div>
                                 <Label className="text-xs">Amount</Label>
@@ -849,11 +896,11 @@ function InvoicePreview({ invoice, client, job, reporter, total }) {
             <div className="text-[10px] text-stone-700 mt-1.5">
               <span className="font-mono">{invoice.invoice_number || "#SD-—"}</span>
             </div>
-            <div className="text-[10px] text-stone-500 mt-1">Issued {invoice.invoice_date}<br />Due {invoice.due_date}</div>
+            <div className="text-[10px] text-stone-500 mt-1">Issued {fmtDateOnly(invoice.invoice_date, "long")}<br />Due {fmtDateOnly(invoice.due_date, "long")}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
           <div>
             <div className="text-[9px] tracking-wider text-stone-400 uppercase mb-1">Bill to</div>
             <div className="text-[11px] font-medium text-slate-800">{client?.name || "—"}</div>

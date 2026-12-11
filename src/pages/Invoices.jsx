@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errMessage } from "@/lib/api";
+import { fmtDateOnly } from "@/lib/utils";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,11 +20,7 @@ import { StatusPill } from "@/pages/Dashboard";
 const STATUSES = ["All", "Draft", "Sent", "Paid", "Void"];
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
-const fmtDate = (iso) => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-};
+const fmtDate = (iso) => fmtDateOnly(iso, "short");
 
 export default function Invoices() {
   const navigate = useNavigate();

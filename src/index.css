@@ -362,3 +362,27 @@ html.dark, html.dark body, html.dark #root {
     page-break-inside: avoid;
   }
 }
+
+/* ==========================================================================
+   Mobile table containment (DHP-2, 2026-12-12 staging walk)
+   Wide data tables must scroll INSIDE their card on narrow viewports instead
+   of propagating min-content width through flex/grid and widening the page.
+   Applies to every card whose direct child is an .sd-table (Clients, Invoices,
+   Dashboard panels, Inbox, Jobs, Recurring, Templates, Scopists, Expenses,
+   AdminUsers) without touching each page's markup.
+   ========================================================================== */
+@media (max-width: 767px) {
+  div.overflow-hidden:has(.sd-table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .sd-table {
+    min-width: 520px;
+  }
+  /* Last-resort guard: the page itself never widens a phone viewport. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+}

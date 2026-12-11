@@ -13,12 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { fmtDateOnly } from "@/lib/utils";
 import { Inbox, FilePlus, Send, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
-const fmtDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+const fmtDate = (iso) => fmtDateOnly(iso, "short");
 
 export default function InboxPage() {
   const navigate = useNavigate();

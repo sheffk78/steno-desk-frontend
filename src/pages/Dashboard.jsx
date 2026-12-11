@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, errMessage } from "@/lib/api";
+import { fmtDateOnly } from "@/lib/utils";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Plus, ArrowRight, Briefcase, FileText, Inbox } from "lucide-react";
 
 const fmtMoney = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
-const fmtDate = (iso) => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-};
+const fmtDate = (iso) => fmtDateOnly(iso, "monthday");
 
 export default function Dashboard() {
   const [data, setData] = useState(null);

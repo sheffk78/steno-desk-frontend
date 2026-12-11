@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, errMessage } from "@/lib/api";
+import { fmtDateOnly } from "@/lib/utils";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
@@ -55,7 +56,7 @@ export default function Clients() {
                   <td className="font-medium text-slate-900">{c.name}</td>
                   <td>{c.type}</td>
                   <td className="font-mono text-xs">{c.job_count}</td>
-                  <td className="font-mono text-xs">{c.last_job_date || "—"}</td>
+                  <td className="font-mono text-xs">{fmtDateOnly(c.last_job_date, "short")}</td>
                   <td className="font-mono text-xs">{c.rates?.original_per_page ? `$${c.rates.original_per_page.toFixed(2)}/pg` : "—"}</td>
                   <td className="font-mono text-xs">{c.rates?.copy_per_page ? `$${c.rates.copy_per_page.toFixed(2)}/pg` : "—"}</td>
                 </tr>

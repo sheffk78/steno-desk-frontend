@@ -3,14 +3,12 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Download, FileText, AlertTriangle } from "lucide-react";
+import { fmtDateOnly } from "@/lib/utils";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const fmt = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n || 0);
-const fmtDate = (iso) => {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-};
+const fmtDate = (iso) => (iso ? fmtDateOnly(iso, "long") : "—");
 
 export default function PortalInvoice() {
   const { token } = useParams();

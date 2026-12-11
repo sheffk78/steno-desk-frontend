@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, errMessage } from "@/lib/api";
+import { fmtDateOnly } from "@/lib/utils";
 import AppShell from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +13,7 @@ import {
 import { toast } from "sonner";
 import { Gift, Plus, ShieldCheck, RefreshCcw, Undo2, Users, Trash2 } from "lucide-react";
 
-const fmtDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+const fmtDate = (iso) => fmtDateOnly(iso, "short");
 
 const STATUS_STYLE = {
   "Trialing": "bg-amber-50 text-amber-900 border-amber-200",
